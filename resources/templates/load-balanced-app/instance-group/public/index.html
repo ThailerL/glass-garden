@@ -80,9 +80,7 @@
       <p class="port">Instance :{{port}}</p>
       <p class="status">{{status}}</p>
 
-      <!-- The action is relative on purpose: the preview serves this app under a path prefix,
-           the way an app behind a path-routing proxy is. "/break" would leave the app entirely -->
-      <form method="post" action="./{{action}}">
+      <form method="post" action="/{{action}}">
         <button type="submit">{{label}}</button>
       </form>
 

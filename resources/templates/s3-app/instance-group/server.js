@@ -92,9 +92,7 @@ app.post('/', async (req, res) => {
       })
     );
   }
-  // Relative, because the preview serves this app under a path prefix, the way an app behind a
-  // path-routing proxy is. A redirect to '/' would leave the app entirely
-  res.redirect('./');
+  res.redirect('/');
 });
 
 // Express hands a rejected handler here. This server is fine, the bucket is not: an edge may

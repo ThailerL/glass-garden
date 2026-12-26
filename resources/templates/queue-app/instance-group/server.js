@@ -79,9 +79,7 @@ app.post('/signup', async (req, res) => {
   // is an hour behind, which is why the generator's response time stays flat on its chart
   // while the queue's depth climbs
   if (req.is('application/x-www-form-urlencoded')) {
-    // Relative, because the preview serves this app under a path prefix, the way an app behind
-    // a path-routing proxy is. A redirect to '/' would leave the app entirely
-    return res.redirect('./');
+    return res.redirect('/');
   }
   res.status(202).json({ status: 'queued' });
 });

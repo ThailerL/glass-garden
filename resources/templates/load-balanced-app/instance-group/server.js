@@ -79,15 +79,13 @@ app.get('/', (req, res) => {
 app.post('/break', (req, res) => {
   broken = true;
   console.log('Broken on purpose: answering 500 to every request');
-  // Relative, because the preview serves this app under a path prefix, the way an app behind a
-  // path-routing proxy is. A redirect to '/' would leave the app entirely
-  res.redirect('./');
+  res.redirect('/');
 });
 
 app.post('/fix', (req, res) => {
   broken = false;
   console.log('Fixed: answering normally again');
-  res.redirect('./');
+  res.redirect('/');
 });
 
 app.listen(port, () => {
