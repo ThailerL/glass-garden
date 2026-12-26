@@ -10,7 +10,9 @@ vi.mock('$lib/container', () => ({
 	PROJECTS_ROOT: '/projects',
 	removeProjectFiles: vi.fn(),
 	requestPersistentStorage: vi.fn(),
-	setActiveProject: vi.fn()
+	restoreDirectories: vi.fn(),
+	setActiveProject: vi.fn(),
+	setStoredProjects: vi.fn()
 }));
 
 // Hoisted above the imports: the store reads storage as it loads, so it has to exist by then
@@ -31,12 +33,14 @@ vi.hoisted(() => {
 import {
 	createProject,
 	ensureProject,
+	exportProject,
 	importProject,
 	listChallenges,
 	listEmbedded,
 	listProjects,
 	resetChallenge
 } from '$lib/projects.svelte';
+import { getContainer, nodeDirectory, restoreDirectories } from '$lib/container';
 import { readGraph, type NodeData } from '$lib/graph-state.svelte';
 import { readByPrefix } from '$lib/storage';
 import type { GardenDocument } from '$lib/project-document';
@@ -140,4 +144,28 @@ describe('importProject', () => {
 			expect(readByPrefix('canvas:')).toEqual(graphs);
 		}
 	);
+});
+
+describe('exportProject', () => {
+	it('restores the files of a project that is not open before listing them', async () => {
+		const project = createProject('Closed', (graph) => {
+			graph.addNode('instanceGroup', { x: 0, y: 0 });
+		});
+		let restored: string[] = [];
+		vi.mocked(nodeDirectory).mockReturnValue('/node');
+		vi.mocked(restoreDirectories).mockImplementation(async (directories) => {
+			restored = directories;
+		});
+		const file = { name: 'server.js', isDirectory: () => false, isFile: () => true };
+		vi.mocked(getContainer).mockResolvedValue({
+			fs: {
+				exists: async () => true,
+				readdir: async (path: string) => (restored.includes(path) ? [file] : []),
+				readFile: async () => new TextEncoder().encode('edited')
+			}
+		} as never);
+
+		const exported = (await exportProject(project)) as GardenDocument & { nodeFiles: object };
+		expect(Object.values(exported.nodeFiles)).toEqual([{ 'server.js': 'edited' }]);
+	});
 });

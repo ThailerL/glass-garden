@@ -7,7 +7,9 @@ import {
 	onContainerBoot,
 	projectDirectory,
 	PROJECTS_ROOT,
-	removeProjectFiles
+	removeProjectFiles,
+	restoreDirectories,
+	setStoredProjects
 } from './container';
 import { deleteGraph, GraphState, readGraph } from './graph-state.svelte';
 import { readByPrefix } from './storage';
@@ -153,6 +155,7 @@ export async function exportProject(project: Project): Promise<GardenDocument> {
 	const files: Record<string, NodeFiles> = {};
 	if (editable.length) {
 		const { fs } = await getContainer();
+		await restoreDirectories(editable.map((node) => nodeDirectory(node.id, project.id)));
 		await Promise.all(
 			editable.map(async (node) => {
 				const directory = nodeDirectory(node.id, project.id);
@@ -215,6 +218,8 @@ function keptRun(
 	const alike = goalsJudgedAlike(before, after);
 	return project.bestRun?.filter((id) => alike.has(id));
 }
+
+setStoredProjects(() => projects.map((project) => project.id));
 
 // Catches project dirs whose delete was skipped because the container wasn't booted
 onContainerBoot(async (container) => {

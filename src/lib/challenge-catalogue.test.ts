@@ -10,7 +10,8 @@ vi.mock('$lib/container', () => ({
 	PROJECTS_ROOT: '/projects',
 	removeProjectFiles: vi.fn(),
 	requestPersistentStorage: vi.fn(),
-	setActiveProject: vi.fn()
+	setActiveProject: vi.fn(),
+	setStoredProjects: vi.fn()
 }));
 
 // The folder itself is read elsewhere; what matters here is how a read one meets the records

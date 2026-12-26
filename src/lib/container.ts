@@ -1,4 +1,4 @@
-import { Vivari, type FileSystemTree } from '@vivari/core';
+import { Vivari, type BootOptions, type FileSystemTree } from '@vivari/core';
 import { patchErrorStacks } from './vm-error-stacks';
 
 // Only one container is booted per tab. Vivari's OPFS root, its preview routing and its
@@ -15,8 +15,30 @@ export function onContainerBoot(task: (container: Vivari) => Promise<void>) {
 	if (booted) void task(booted).catch(console.error);
 }
 
+let storedProjectIds: () => string[] = () => [];
+
+export function setStoredProjects(ids: () => string[]) {
+	storedProjectIds = ids;
+}
+
+// Never the open project: a deferred directory lists incompletely until restoreDirectories
+function bootOptions(): BootOptions {
+	return {
+		deferRestoreRoots: storedProjectIds()
+			.filter((id) => id !== activeProjectId)
+			.map(projectDirectory),
+		deferCacheFiles: true
+	};
+}
+
+// Does nothing for a directory the boot already restored
+export async function restoreDirectories(directories: string[]) {
+	const container = await getContainer();
+	await container.internal.restoreRoots(directories);
+}
+
 export function getContainer() {
-	containerPromise ??= Vivari.boot().then(async (container) => {
+	containerPromise ??= Vivari.boot(bootOptions()).then(async (container) => {
 		// Inside the boot rather than a boot task, so no process can start ahead of it
 		await patchErrorStacks(container);
 		booted = container;
@@ -111,5 +133,7 @@ export async function removeNodeFiles(nodeId: string) {
 export async function removeProjectFiles(projectId: string) {
 	if (!containerPromise) return;
 	const container = await containerPromise;
-	await container.fs.rm(projectDirectory(projectId), { recursive: true, force: true });
+	const directory = projectDirectory(projectId);
+	await restoreDirectories([directory]);
+	await container.fs.rm(directory, { recursive: true, force: true });
 }
