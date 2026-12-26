@@ -1,18 +1,27 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { Node } from '@xyflow/svelte';
 import type { Vivari } from '@vivari/core';
 import { npmInstall } from './shared';
 import { setActiveProject } from '$lib/container';
+import { captureLines } from '$lib/resource-log.svelte';
 
-// Only the two calls npmInstall makes: reading the manifest, and spawning npm if it must
-function fakeContainer(manifest: string | undefined, exitCode = 0) {
+// Only the calls npmInstall makes
+function fakeContainer(
+	manifest: string | undefined,
+	{ exitCode = 0, lockfile, status }: { exitCode?: number; lockfile?: string; status?: string } = {}
+) {
 	const spawns: { command: string; args: string[]; cwd?: string }[] = [];
 	const container = {
 		fs: {
-			readFile: async () => {
-				if (manifest === undefined) throw new Error('ENOENT');
-				return manifest;
+			readFile: async (path: string) => {
+				const file = path.endsWith('/package-lock.json') ? lockfile : manifest;
+				if (file === undefined) throw new Error('ENOENT');
+				return file;
 			}
+		},
+		ensureDeps: async () => {
+			if (!status) throw new Error('no saved install');
+			return { status };
 		},
 		spawn: async (command: string, args: string[], options?: { cwd?: string }) => {
 			spawns.push({ command, args, cwd: options?.cwd });
@@ -66,7 +75,34 @@ describe('npmInstall', () => {
 	});
 
 	it('still fails the prepare when an install it did run rejects', async () => {
-		const { container } = fakeContainer('{"dependencies":{"express":"^5"}}', 1);
+		const { container } = fakeContainer('{"dependencies":{"express":"^5"}}', { exitCode: 1 });
 		await expect(npmInstall(node, container)).rejects.toThrow('npm install exited 1');
 	});
+
+	const manifest = '{"dependencies":{"express":"^5.1.0","ms":"^2"}}';
+	const lockfile = '{"packages":{"":{"dependencies":{"ms":"^2","express":"^5.1.0"}}}}';
+
+	it('restores a saved install instead of running npm, and says so', async () => {
+		const { container, spawns } = fakeContainer(manifest, { lockfile, status: 'restored' });
+		const lines: string[] = [];
+		await npmInstall(node, container, (output) => captureLines(output, (l) => lines.push(l)));
+		expect(spawns).toEqual([]);
+		await vi.waitFor(() => expect(lines).toEqual(['Restored packages from the last install']));
+	});
+
+	it('runs npm when the manifest has moved on from the lockfile', async () => {
+		const edited = '{"dependencies":{"express":"^5.1.0","ms":"^2","is-odd":"^3"}}';
+		const { container, spawns } = fakeContainer(edited, { lockfile, status: 'restored' });
+		await npmInstall(node, container);
+		expect(spawns).toHaveLength(1);
+	});
+
+	it.each(['missing', 'present', undefined])(
+		'runs npm when restoring answers %s',
+		async (status) => {
+			const { container, spawns } = fakeContainer(manifest, { lockfile, status });
+			await npmInstall(node, container);
+			expect(spawns).toHaveLength(1);
+		}
+	);
 });
