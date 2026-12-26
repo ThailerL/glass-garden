@@ -10,7 +10,7 @@ import { captureLines } from '$lib/resource-log.svelte';
 import { fileTree } from '$lib/files/file-tree';
 import { ADMIN_ACCESS_KEY } from '$lib/aws-topology';
 import type { Hop, Level } from '$lib/traffic.svelte';
-import { withTrailingSlash } from '$lib/utils';
+import { previewRoot } from '$lib/utils';
 import { withHarness } from '$lib/resources/shared';
 
 export type { Principal, Service, Topology } from '../../resources/aws-region/lib.js';
@@ -190,7 +190,7 @@ export async function regionRequest(
 	await ensureRegion();
 	const current = region;
 	if (!current) throw new Error('The region is not running');
-	return fetch(`${withTrailingSlash(current.previewUrl)}${path}`, {
+	return fetch(`${previewRoot(current.previewUrl)}${path}`, {
 		method: init.method ?? 'POST',
 		headers: {
 			authorization: adminAuthorization(service),
@@ -305,7 +305,7 @@ function onExit(exited: Region, code: number) {
 }
 
 async function control(current: Region, pathname: string, init?: RequestInit) {
-	const response = await fetch(withTrailingSlash(current.previewUrl) + pathname, {
+	const response = await fetch(previewRoot(current.previewUrl) + pathname, {
 		...init,
 		headers: { 'x-gg-token': current.token },
 		signal: AbortSignal.timeout(CONTROL_TIMEOUT_MS)

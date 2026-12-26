@@ -5,8 +5,10 @@ export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
 }
 
-export function withTrailingSlash(url: string) {
-	return url.endsWith('/') ? url : `${url}/`;
+// Vivari's preview URLs end in a query naming the kernel, which a path cannot be appended to
+export function previewRoot(previewUrl: string) {
+	const [root] = previewUrl.split('?');
+	return root.endsWith('/') ? root : `${root}/`;
 }
 
 // How code in the VM dials a server there

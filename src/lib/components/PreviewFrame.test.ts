@@ -62,6 +62,15 @@ describe('toPreviewUrl', () => {
 		expect(toPreviewUrl(PREVIEW.slice(0, -1), '/notes')).toBe(`${PREVIEW}notes`);
 	});
 
+	it('keeps the query naming the kernel, after the path and its own query', () => {
+		const named = `${PREVIEW}?__vv_kernel=4r6m49`;
+		expect(toPreviewUrl(named, '/')).toBe(named);
+		expect(toPreviewUrl(named, '/notes')).toBe(`${PREVIEW}notes?__vv_kernel=4r6m49`);
+		expect(toPreviewUrl(named, '/search?q=cat')).toBe(`${PREVIEW}search?q=cat&__vv_kernel=4r6m49`);
+		expect(toPreviewUrl(named, '../../secret')).toBe(named);
+		expect(previewPath(`${PREVIEW}notes`, named)).toBe('/notes');
+	});
+
 	it('round-trips with previewPath', () => {
 		for (const path of ['/', '/notes', '/notes/2024', '/search?q=cat']) {
 			expect(previewPath(toPreviewUrl(PREVIEW, path), PREVIEW)).toBe(path);
