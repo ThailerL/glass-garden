@@ -180,6 +180,8 @@ const region = await createRegion({
   store: directoryStore(DATA_DIR),
   // Queue URLs are built from this, and the SDK dials the URL it is given
   port: PORT,
+  // A restored queue can run a function first, and the region would take the port from serve below
+  selfServe: false,
   onOutput: ({ text, stream }) => (stream === 'stderr' ? console.error(text) : console.log(text)),
   lambda: observer
 });
