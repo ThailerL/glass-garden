@@ -51,8 +51,12 @@ export function getContainer() {
 const FLUSH_TIMEOUT_MS = 3000;
 
 // A write can reach disk a second after it resolves, and leaving sooner drops it
-export async function leavePage(address: string) {
+export async function flushFiles() {
 	await booted?.fs.flush({ signal: AbortSignal.timeout(FLUSH_TIMEOUT_MS) }).catch(console.error);
+}
+
+export async function leavePage(address: string) {
+	await flushFiles();
 	location.assign(address);
 }
 

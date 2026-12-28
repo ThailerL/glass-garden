@@ -1,5 +1,5 @@
 import type { Vivari } from '@vivari/core';
-import { requestPersistentStorage } from '../container';
+import { flushFiles, requestPersistentStorage } from '../container';
 import type { FileDraftState } from './draft-state.svelte';
 import type { FileRefresh } from './refresh.svelte';
 
@@ -18,6 +18,8 @@ export async function saveFile(
 
 	const contents = drafts.getDraft(path) ?? baseline;
 	await container.fs.writeFile([root, ...path].join('/'), contents);
+	// Not awaited: the file is written, this only hurries it to disk in case of a reload
+	void flushFiles();
 	// Not awaited: on Firefox this prompts, and saving shouldn't wait on an answer
 	void requestPersistentStorage();
 	// The file holds the draft now, so the marker clears without reading it back
