@@ -7,7 +7,13 @@
 	import Workspace from '$lib/components/Workspace.svelte';
 	import RootFileTree from './RootFileTree.svelte';
 	import TextEditor from './TextEditor.svelte';
-	import { setFileDraftState, setFileRefresh, saveFile, fileToOpen } from '$lib/files';
+	import {
+		setFileDraftState,
+		setFileRefresh,
+		saveFile,
+		fileToOpen,
+		refreshOnWrites
+	} from '$lib/files';
 	import { getOrchestrator } from '$lib/orchestrator.svelte';
 	import { getGraphState } from '$lib/graph-state.svelte';
 	import { getEditingLock, LOCKED_UNTIL_RUN_ENDS } from '$lib/challenge-run.svelte';
@@ -21,10 +27,6 @@
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import SaveIcon from '@lucide/svelte/icons/save';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-
-	// Nothing inside the container announces what it writes, so the open listings re-read on
-	// a timer to catch the terminal, npm install, and running processes
-	const POLL_INTERVAL_MS = 300;
 
 	// rightSidebar is rendered by the parent, which keeps it mounted while these panes
 	// are still waiting on the container
@@ -71,7 +73,7 @@
 	// runs never quietly differ
 	const save = async () => {
 		if (lock.current) return;
-		await saveFile(container, rootPath, selectedFilePath, fileDraftState, refresh);
+		await saveFile(container, rootPath, selectedFilePath, fileDraftState);
 		const node = graphState.getNode(root);
 		const afterSave = node && getResourceDefinition(node.type).afterSave;
 		if (!afterSave) return;
@@ -82,9 +84,10 @@
 		}
 	};
 
-	const poll = setInterval(() => refresh.bump(), POLL_INTERVAL_MS);
+	// Started before the listings are first read, so nothing written in between is missed
+	const stopWatching = refreshOnWrites(container, rootPath, refresh);
 
-	$effect(() => () => clearInterval(poll));
+	$effect(() => stopWatching);
 
 	// A shell for this node is here on arrival, as it was before tabs; the canvas opens none.
 	// The compact layout gets none either, for the reason it has no terminal

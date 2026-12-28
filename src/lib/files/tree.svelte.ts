@@ -37,7 +37,7 @@ async function listDirectory(container: Vivari, path: string): Promise<DirEnt[]>
 	);
 }
 
-// One directory's entries, re-read whenever anything writes to the container. Call during
+// One directory's entries, re-read on every refresh bump. Call during
 // component init: it reads the refresh context and owns an effect. `isOpen` lets a closed
 // folder skip the read entirely, which is what keeps the tree from walking the whole node
 export function directoryListing(container: Vivari, path: string, isOpen = () => true) {

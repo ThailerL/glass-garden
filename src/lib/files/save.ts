@@ -1,7 +1,6 @@
 import type { Vivari } from '@vivari/core';
 import { flushFiles, requestPersistentStorage } from '../container';
 import type { FileDraftState } from './draft-state.svelte';
-import type { FileRefresh } from './refresh.svelte';
 
 // Shared by the editor's save key and the button the small layout puts in its bar, which has
 // no keyboard to press the first with
@@ -9,8 +8,7 @@ export async function saveFile(
 	container: Vivari,
 	root: string,
 	path: string[],
-	drafts: FileDraftState,
-	refresh: FileRefresh
+	drafts: FileDraftState
 ) {
 	const baseline = drafts.getBaseline(path);
 	// Nothing is open, so there is nothing to write
@@ -24,5 +22,4 @@ export async function saveFile(
 	void requestPersistentStorage();
 	// The file holds the draft now, so the marker clears without reading it back
 	drafts.setBaseline(path, contents);
-	refresh.bump();
 }
