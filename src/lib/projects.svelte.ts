@@ -3,6 +3,7 @@ import { resolve } from '$app/paths';
 import { buildTourCanvas } from './tour.svelte';
 import {
 	getContainer,
+	leavePage,
 	nodeDirectory,
 	onContainerBoot,
 	projectDirectory,
@@ -90,9 +91,9 @@ export function setLastProjectId(id: string) {
 // A full load rather than switching in place: the container, the region, the shells and much
 // of the page's state all belong to the open project, and nothing tears them down. To the
 // canvas, not back to where we are: the catalogue would otherwise just reload itself
-export function openProject(id: string) {
+export async function openProject(id: string) {
 	setLastProjectId(id);
-	location.assign(resolve('/'));
+	await leavePage(resolve('/'));
 }
 
 function writeProject(project: Project) {

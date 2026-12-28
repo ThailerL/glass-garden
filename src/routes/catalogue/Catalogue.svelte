@@ -7,6 +7,7 @@
 	import { startingResources, suggestedResources } from '$lib/challenge-stack';
 	import type { ChallengeDocument } from '$lib/project-document';
 	import { challengeCatalogue, loadCatalogue } from '$lib/challenge-catalogue.svelte';
+	import { leavePage } from '$lib/container';
 	import { downloadDocument, offerFileImport, shareDocument } from '$lib/document-transfer';
 	import { deleteProject, openProject, type ChallengeProject } from '$lib/projects.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -85,7 +86,7 @@
 							goals={goalIds(project.challenge).length}
 							best={project.bestRun?.length ?? 0}
 							action="Continue"
-							onstart={async () => openProject(project.id)}
+							onstart={() => openProject(project.id)}
 							actions={{
 								onExport: () => downloadDocument(project.challenge),
 								onShare: () => shareDocument(project.challenge),
@@ -108,7 +109,7 @@
 						description={one.entry.document.description}
 						{...describe(one.entry.document)}
 						action={one.started ? 'Continue' : 'Start'}
-						onstart={async () => location.assign(resolve(challengeAddress(one.entry.id)))}
+						onstart={() => leavePage(resolve(challengeAddress(one.entry.id)))}
 					/>
 				{/each}
 				{#each unread as { file, problem } (file)}

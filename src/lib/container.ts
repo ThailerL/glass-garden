@@ -7,7 +7,7 @@ let containerPromise: Promise<Vivari> | undefined;
 
 // Run after the boot; failures are logged, never fatal
 const bootTasks: ((container: Vivari) => Promise<void>)[] = [];
-// What a late registration reads to see the boot pass has been made
+// Unset until the boot finishes
 let booted: Vivari | undefined;
 
 export function onContainerBoot(task: (container: Vivari) => Promise<void>) {
@@ -46,6 +46,14 @@ export function getContainer() {
 		return container;
 	});
 	return containerPromise;
+}
+
+const FLUSH_TIMEOUT_MS = 3000;
+
+// A write can reach disk a second after it resolves, and leaving sooner drops it
+export async function leavePage(address: string) {
+	await booted?.fs.flush({ signal: AbortSignal.timeout(FLUSH_TIMEOUT_MS) }).catch(console.error);
+	location.assign(address);
 }
 
 export const PROJECTS_ROOT = '/projects';
@@ -100,7 +108,6 @@ const mounts = new Map<string, Promise<void>>();
 // The editor and the orchestrator share one container, so whichever wants a node's files
 // first mounts them. The VFS keeps every edit since, so a template is laid down once;
 // `overwrite` re-lays ours for node's that we manage and can't be edited by the user.
-// A write is persisted after the call resolves, so a page navigating at once loses it
 export function mountNodeFiles(nodeId: string, files: FileSystemTree, overwrite = false) {
 	const existing = mounts.get(nodeId);
 	if (existing) return existing;
