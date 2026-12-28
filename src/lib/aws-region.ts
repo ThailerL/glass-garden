@@ -317,7 +317,8 @@ async function control(current: Region, pathname: string, init?: RequestInit) {
 // The vendored Python runtime and wheels are copied from this origin into the VFS once;
 // the copy survives page reloads and is refreshed when the vendored build changes
 async function ensureCache(container: Vivari, directory: string) {
-	const response = await fetch('/vendor/aws-region/meta.json');
+	// Self-hosted servers send no Cache-Control, so a browser could reuse an old release's copy
+	const response = await fetch('/vendor/aws-region/meta.json', { cache: 'no-cache' });
 	if (!response.ok) {
 		throw new Error('The vendored Python runtime is missing - run npm run vendor');
 	}
@@ -331,7 +332,7 @@ async function ensureCache(container: Vivari, directory: string) {
 	await container.fs.rm(cacheDir, { recursive: true, force: true });
 	const downloads = await Promise.all(
 		files.map(async (file) => {
-			const asset = await fetch(`/vendor/aws-region/${file.path}`);
+			const asset = await fetch(`/vendor/aws-region/${file.path}`, { cache: 'no-cache' });
 			if (!asset.ok) throw new Error(`Could not fetch ${file.path} (status ${asset.status})`);
 			const bytes = new Uint8Array(await asset.arrayBuffer());
 			if (bytes.length !== file.bytes) {

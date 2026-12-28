@@ -5,7 +5,7 @@ import type { Vivari } from '@vivari/core';
 const INSTALL_DIRECTORY = '/bin';
 
 export async function installAwsCli(container: Vivari) {
-	const response = await fetch('/vendor/aws-cli/aws.js');
+	const response = await fetch('/vendor/aws-cli/aws.js', { cache: 'no-cache' });
 	if (!response.ok) {
 		throw new Error('The vendored aws command is missing - run npm run vendor');
 	}
